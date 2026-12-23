@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
+    inputs:
+      macs:
+        description: Kinds of Macs to test on
+        default: '["macos-15", "macos-15-intel", "macos-26"]'
 
 permissions:
   contents: write   # to publish the finished app and the test results
@@ -23,8 +27,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # GitHub is often short of Macs. Each of these does everything, so the first free one is enough.
-        mac: [macos-15, macos-15-intel, macos-26]
+        # GitHub is short of Macs in December 2026, and this kind is reported to be the easiest to
+        # get. A run that gets none fails after 15 minutes. Started by hand, it can use other kinds.
+        mac: ${{ fromJSON(inputs.macs || '["xcode-27"]') }}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 25
     env:
