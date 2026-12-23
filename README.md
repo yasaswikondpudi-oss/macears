@@ -42,6 +42,10 @@ If you play another key while the last sound is still ringing, both go into the 
 - **The first sound after opening an app** can lose its beginning if the app hadn't used any audio before. DAWs aren't affected, because they keep their audio running.
 - **A sound that never gets quiet** is saved after ten minutes.
 
+## For developers and AI assistants
+
+[AGENTS.md](AGENTS.md) explains how the code works, what breaks easily, and how to test it.
+
 ## Build it yourself
 
 `scripts/install.sh` builds MacEars on your own Mac, puts it into the Applications folder and opens it. It needs Apple's command line tools, which `xcode-select --install` installs. `scripts/build-app.sh` only builds the app, into `build/`.
