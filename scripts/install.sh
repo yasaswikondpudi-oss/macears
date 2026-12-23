@@ -30,5 +30,9 @@ fi
 pkill -x MacEars && sleep 1
 rm -rf "$target"
 ditto build/MacEars.app "$target" || exit 1
+# Every build has a signature of its own, so the permission macOS gave to the one before
+# doesn't count for this one. Forgetting it makes macOS ask again.
+tccutil reset AudioCapture local.macears > /dev/null 2>&1
 open "$target"
 echo "MacEars is in your Applications folder and should be open now."
+echo "When you click Start, your Mac asks for permission. Click Allow."

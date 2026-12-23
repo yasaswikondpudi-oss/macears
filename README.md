@@ -52,7 +52,7 @@ If you play another key while the last sound is still ringing, both go into the 
 ## Good to know
 
 - **Delay.** MacEars adds none, because it only listens. The time between key and sound comes from FL Studio's buffer. The list shows it for every sample, so you can see what changing the buffer does.
-- **No sound arrives after an update.** macOS treats a new version as a new app. In **System Settings → Privacy & Security → Screen & System Audio Recording**, remove MacEars from the list, then click **Start** and allow it again.
+- **After an update**, macOS asks for permission again, because it treats a new version as a new app. If it doesn't ask and no sound arrives, open **System Settings → Privacy & Security → Screen & System Audio Recording**, remove MacEars from the list, then click **Start** and allow it again.
 - **The first sound after opening an app** can lose its beginning if the app hadn't used any audio before. DAWs aren't affected, because they keep their audio running.
 - **A sound that never gets quiet** is saved after ten minutes.
 

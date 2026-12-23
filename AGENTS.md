@@ -143,7 +143,7 @@ tccutil reset AudioCapture local.macears
 
 - `RecorderCore` and its tests also build on Linux. Everything else needs a Mac.
 - The project uses Swift 5 language mode and supports macOS 14.2 and newer.
-- The app is signed without an Apple developer account. Every new build has a new signature, so macOS may want permission again.
+- The app is signed without an Apple developer account. Every new build has a new signature, and a permission given to the old one doesn't count for it. `install.sh` therefore makes macOS forget the old permission, so that it asks again.
 - `.github/workflows/build.yml` builds the app on GitHub's Macs, plays known sound through `TestDAW`, Chrome and Safari, and checks every recorded file. The results go to branches called `test-results-…`. If everything passes, it publishes a release.
 
 Before you say that a change works: run the tests, and for anything in `MacAudio` or `MacEars`, build and try it on a real Mac.
