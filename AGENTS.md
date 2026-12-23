@@ -151,8 +151,8 @@ Before you say that a change works: run the tests, and for anything in `MacAudio
 ## Status on 23 December 2026
 
 - All 65 tests of the recording logic pass on Linux.
-- The first build on a real Mac (macOS 15.8.2, Apple silicon, Swift 6.2.3) found one compile error, which has been fixed.
-- **Not confirmed yet:** that the app runs on a Mac, that it records real sound, and that it works with FL Studio. The automatic sound tests have not run yet, because GitHub had no free Macs.
+- The app builds and opens on a real Mac (macOS 15.8.2, Apple silicon, Swift 6.2.3).
+- **Not confirmed yet:** that it records real sound, and that it works with FL Studio. The automatic sound tests have not run yet, because GitHub had no free Macs.
 
 ## Further reading
 
