@@ -12,7 +12,21 @@ Play your keyboard, get finished samples. MacEars listens to one app on your Mac
 
 You need macOS 14.2 or newer. It runs on Apple silicon and Intel Macs.
 
-1. Download **MacEars.zip** from the [latest release](../../releases/latest), open it, and drag **MacEars** into your Applications folder.
+**Let your Mac build it.** Open the **Terminal** app and paste this line. It builds MacEars, puts it into your Applications folder and opens it:
+
+```bash
+git clone https://github.com/yasaswikondpudi-oss/macears ~/macears && ~/macears/scripts/install.sh
+```
+
+If your Mac asks to install the command line developer tools, agree, wait until they are installed, and paste the line again. Later, this gets you the newest version:
+
+```bash
+git -C ~/macears pull && ~/macears/scripts/install.sh
+```
+
+**Or download it**, once there is a finished version on the [releases page](../../releases):
+
+1. Download **MacEars.zip**, open it, and drag **MacEars** into your Applications folder.
 2. Open it. macOS says it can't check the app, because it doesn't come from a developer registered with Apple. Click **Done**.
 3. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**. You need to do this only once.
 
@@ -46,8 +60,6 @@ If you play another key while the last sound is still ringing, both go into the 
 
 [AGENTS.md](AGENTS.md) explains how the code works, what breaks easily, and how to test it.
 
-## Build it yourself
-
-`scripts/install.sh` builds MacEars on your own Mac, puts it into the Applications folder and opens it. It needs Apple's command line tools, which `xcode-select --install` installs. `scripts/build-app.sh` only builds the app, into `build/`.
+## Tests
 
 `swift test` checks the recording logic, on a Mac or on Linux. On GitHub's Macs, `scripts/ci/test_app.py` also runs the finished app next to a small stand-in for FL Studio and compares every recorded file with what was played.
