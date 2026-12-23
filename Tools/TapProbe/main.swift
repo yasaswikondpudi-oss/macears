@@ -45,6 +45,16 @@ final class Source {
     }
 
     var audio: [AudioObject] { AudioObject.processes.filter { $0.pid == process.processIdentifier } }
+
+    /// Where macOS says it plays. That takes a moment to be up to date.
+    func route(on uid: String) -> OutputRoute? {
+        for _ in 0..<100 {
+            if let route = OutputRoute.inUse(by: audio), route.uid == uid { return route }
+            usleep(20_000)
+        }
+        say("WRONG ROUTE", "\(uid) expected, \(String(describing: OutputRoute.inUse(by: audio)))")
+        return OutputRoute.inUse(by: audio)
+    }
 }
 
 struct Recording {
@@ -139,10 +149,8 @@ func measure(_ path: String) throws {
     ]
     for (uid, rate, channel) in cases {
         source.ask("open \(uid) \(Int(rate)) \(channel)")
-        let route = OutputRoute.inUse(by: source.audio)
+        guard let route = source.route(on: uid) else { continue }
         let name = "\(uid == small ? "2ch" : "16ch") \(Int(rate)) out \(channel + 1)"
-        if route?.uid != uid { say(name, "WRONG ROUTE \(String(describing: route))") }
-        guard let route else { continue }
         for method in [TapSession.Method.mixdown, .streams] {
             for drift in [true, false] {
                 let label = "\(name) \(method)\(drift ? "" : " nodrift")"
@@ -171,7 +179,7 @@ func measure(_ path: String) throws {
 
     // MARK: An app that stops its audio device, and starts it together with a sound
     source.ask("open \(small) 48000 0")
-    var route = OutputRoute.inUse(by: source.audio)!
+    var route = source.route(on: small)!
     for method in [TapSession.Method.mixdown, .streams] {
         let session = try TapSession(processes: source.audio, route: route, method: method, isMuted: false)
         _ = record(session.feed, 0.2)
@@ -230,6 +238,7 @@ func measure(_ path: String) throws {
     // MARK: Following an app to another process
     let second = try Source(path)
     second.ask("open \(small) 48000 0")
+    _ = second.route(on: small)
     session = try TapSession(processes: source.audio, route: route, method: .mixdown, isMuted: false)
     try session.update(processes: second.audio, isMuted: false)
     second.ask("noise")
@@ -259,7 +268,7 @@ func measure(_ path: String) throws {
     usleep(500_000)
     for channel in [0, 2, 4] {
         source.ask("open local.macears.both 48000 \(channel)")
-        guard let inUse = OutputRoute.inUse(by: source.audio) else { say("two streams", "no route, made \(made)"); break }
+        guard let inUse = source.route(on: "local.macears.both") else { say("two streams", "no route, made \(made)"); break }
         route = inUse
         for method in [TapSession.Method.mixdown, .streams] {
             do {

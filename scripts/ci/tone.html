@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<title>Tone</title>
+<button onclick="play()">Play the tone</button>
+<script>
+// Two seconds of silence, one second of an even tone at half the loudest level, silence.
+async function play() {
+    const context = new AudioContext(), tone = context.createOscillator(), volume = context.createGain()
+    await context.resume()
+    const start = context.currentTime + 2
+    volume.gain.value = 0
+    volume.gain.setValueAtTime(0.5, start)
+    volume.gain.setValueAtTime(0, start + 1)
+    tone.connect(volume).connect(context.destination)
+    tone.start()
+}
+if (location.hash == "#now") play()
+</script>

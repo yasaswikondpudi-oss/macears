@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Uses the finished app like a person would, on one of GitHub's Macs, and checks
 every file it makes. Pictures, samples and reports go to build/results."""
-import json, pathlib, shutil, subprocess, sys, time
+import pathlib, shutil, subprocess, sys, tempfile, time, wave
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP, DAW = ROOT / "build/MacEars.app", ROOT / "build/TestDAW.app"
@@ -37,9 +37,9 @@ def picture(name):
     subprocess.run(["screencapture", "-x", "-o", f"-l{windows[0]}", RESULTS / f"{name}.png"])
 
 
-def open_app(name, *options, appearance="Light", processor="arm64"):
+def open_app(name, *options, source=DAW, appearance="Light", processor="arm64"):
     folder = RESULTS / name
-    subprocess.run(["open", "--arch", processor, APP, "--args", "-sourcePath", DAW, "-folderPath", folder,
+    subprocess.run(["open", "--arch", processor, APP, "--args", "-sourcePath", source, "-folderPath", folder,
                     "-AppleInterfaceStyle", appearance, *options], check=True)
     check(wait_for("Samples", 15), "the window opens")
     return folder
@@ -148,6 +148,40 @@ def with_big_interface():
     compare("interface", truth, "--lead", "0.2", "--stop", "1", "--muted")
 
 
+def with_browsers():
+    """Their sound comes from helper programs with other names."""
+    page = (ROOT / "scripts/ci/tone.html").as_uri()
+    chrome = ["--args", "--autoplay-policy=no-user-gesture-required", "--no-first-run", f"--user-data-dir={tempfile.mkdtemp()}", page + "#now"]
+    for name, path, identifier, options in [("chrome", "/Applications/Google Chrome.app", "com.google.Chrome", chrome),
+                                            ("safari", "/Applications/Safari.app", "com.apple.Safari", [page])]:
+        print(f"== {name.capitalize()}", flush=True)
+        folder = open_app(name, "-trigger", "anySound", "-leadIn", "0.2", "-isMuted", "YES", "-listensAtLaunch", "YES", source=path)
+        subprocess.run(["open", "-a", path, *options], check=True)
+        if name == "safari":
+            for _ in range(50):
+                if probe("click", identifier, "Play the tone").returncode == 0: break
+                time.sleep(0.2)
+        check(wait_for("Recording", 15), "starts by itself")
+        check(wait_for("Listening", 10), "stops by itself")
+        picture(name)
+        quit_app()
+        probe("quit", identifier)
+        files = sorted(folder.glob("*.wav"))
+        check(len(files) == 1, f"one file for one tone: {names(folder)}")
+        for file in files:
+            total, before, sound, peak = measure(file)
+            check(abs(before - 0.2) < 0.005 and abs(sound - 1) < 0.01 and abs(total - 1.7) < 0.015 and abs(peak - 0.5) < 0.01,
+                  f"{before:.4f} s before the tone, {sound:.4f} s of it, {total:.4f} s in all, level {peak:.4f}")
+
+
+def measure(path):
+    """Seconds in all, before the sound and of it, and the loudest level."""
+    with wave.open(str(path)) as file: rate, data = file.getframerate(), file.readframes(file.getnframes())
+    left = [int.from_bytes(data[i:i + 3], "little", signed=True) / (1 << 23) for i in range(0, len(data), 6)]
+    loud = [i for i, level in enumerate(left) if abs(level) > 1e-4] or [0]
+    return len(left) / rate, loud[0] / rate, (loud[-1] - loud[0]) / rate, max(map(abs, left))
+
+
 def without_permission():
     print("== Permission", flush=True)
     subprocess.run([ROOT / "scripts/ci/prepare-mac.sh", "permissions", "0"], stdout=subprocess.DEVNULL)
@@ -168,7 +202,7 @@ def without_permission():
 
 if __name__ == "__main__":
     subprocess.run(["defaults", "delete", ID], capture_output=True)
-    for scenario in (with_keys, with_any_sound, with_big_interface, without_permission):
+    for scenario in (with_keys, with_any_sound, with_big_interface, with_browsers, without_permission):
         try:
             scenario()
         except Exception as error:
