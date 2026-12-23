@@ -105,6 +105,15 @@ final class RecorderEngineTests: XCTestCase {
                        "nothing else may be left in the folder")
     }
 
+    func testNotesAreListedOnceInTheOrderPlayed() {
+        let session = session()
+        var signal = Signal(seconds: 4)
+        signal.hit(at: 1.01, length: 2)
+        // A keyboard that sends every key through two ports, then the same key again.
+        session.play(signal, keys: [(1, 64), (1.0001, 64), (1.001, 60), (1.0011, 60), (1.8, 64)])
+        XCTAssertEqual(session.samples.map(\.notes), [[64, 60]])
+    }
+
     func testRenaming() throws {
         let session = session(prefix: "Pad")
         var signal = Signal(seconds: 5)

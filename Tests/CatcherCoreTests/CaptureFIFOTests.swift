@@ -66,6 +66,7 @@ final class CaptureFIFOTests: XCTestCase {
         XCTAssertTrue(write(fifo, [([1, 1, 2, 2, 3, 3], 2)]))
         XCTAssertFalse(write(fifo, [([4, 4, 5, 5], 2)]))
         XCTAssertEqual(capture_fifo_dropped(fifo), 1)
+        XCTAssertEqual(capture_fifo_callbacks(fifo), 2, "macOS did call twice, so the watchdog must stay calm")
         XCTAssertEqual(read(fifo)!.left, [1, 2, 3])
         XCTAssertTrue(write(fifo, [([4, 4, 5, 5], 2)]))      // wraps around the end of the memory
         XCTAssertEqual(read(fifo)!.left, [4, 5])

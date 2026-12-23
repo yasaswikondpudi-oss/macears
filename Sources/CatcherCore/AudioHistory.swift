@@ -61,6 +61,9 @@ public final class AudioHistory {
         nextSampleTime = nil
     }
 
+    /// The next block comes from another device, whose sample clock has nothing to do with the last one's.
+    public func deviceChanged() { nextSampleTime = nil }
+
     private func missingFrames(before time: Double, sampleTime: Double?) -> Int {
         guard let expected = self.time(ofFrame: endFrame) else { return 0 }
         if let sampleTime, let next = nextSampleTime {

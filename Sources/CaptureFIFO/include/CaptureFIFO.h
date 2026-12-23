@@ -57,6 +57,9 @@ void capture_fifo_read(capture_fifo *_Nonnull fifo, float *_Nonnull left, float 
 /// Blocks lost because the reader fell behind, since creation.
 uint64_t capture_fifo_dropped(const capture_fifo *_Nonnull fifo);
 
+/// Audio callbacks so far. If this stops growing, macOS stopped calling.
+uint64_t capture_fifo_callbacks(const capture_fifo *_Nonnull fifo);
+
 #ifdef __cplusplus
 }
 #endif

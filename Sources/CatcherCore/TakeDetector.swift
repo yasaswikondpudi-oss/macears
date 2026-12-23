@@ -14,7 +14,7 @@ public struct KeyPress: Equatable, Sendable {
 
 /// One sample, as a stretch of the timeline.
 public struct Take: Equatable, Sendable {
-    public enum Ending: String, Equatable, Sendable {
+    public enum Ending: String, Equatable, Codable, Sendable {
         case silence, stoppedByHand, tooLong
     }
 

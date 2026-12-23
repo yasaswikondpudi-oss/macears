@@ -59,6 +59,15 @@ final class AudioHistoryTests: XCTestCase {
         XCTAssertEqual(history.dropouts, 0)
     }
 
+    func testAnotherDevicesSampleClockIsNotMistakenForAHole() {
+        let history = AudioHistory(sampleRate: 1000, seconds: 10)
+        append(history, Array(repeating: 1, count: 100), time: 20, sampleTime: 0)
+        history.deviceChanged()
+        append(history, Array(repeating: 1, count: 100), time: 20.3, sampleTime: 3000)   // by chance just ahead
+        XCTAssertEqual(history.endFrame, 400)
+        XCTAssertEqual(history.dropouts, 0)
+    }
+
     func testAppThatStopsItsAudioLeavesSilenceBehind() {
         let history = AudioHistory(sampleRate: 1000, seconds: 10)
         history.fillStall(now: 99)                                   // nothing recorded yet

@@ -2,12 +2,13 @@ import CaptureFIFO
 import Foundation
 
 /// A finished sample on disk.
-public struct RecordedSample: Identifiable, Equatable, Sendable {
+public struct RecordedSample: Identifiable, Equatable, Codable, Sendable {
     public let id: UUID
     public var url: URL
     /// When its sound began.
     public var date: Date
     public var duration: Double
+    /// Every key played, once each, in the order they were first pressed.
     public var notes: [Int]
     /// Seconds from pressing the key to hearing it.
     public var keyToSound: Double?
@@ -138,6 +139,9 @@ public final class RecorderEngine {
         history.append(left: left, right: right, count: count, time: time, sampleTime: sampleTime)
     }
 
+    /// From now on audio comes from another device at the same sample rate.
+    public func deviceChanged() { history.deviceChanged() }
+
     /// - Parameter time: when it was pressed, in seconds on the machine's clock.
     public func keyPressed(note: Int, velocity: Int, time: Double) {
         guard let frame = history.frame(at: time) else { return }
@@ -193,7 +197,8 @@ public final class RecorderEngine {
                 onSample(RecordedSample(
                     id: UUID(), url: url, date: date,
                     duration: Double(writer.frames) / sampleRate,
-                    notes: take.keys.map(\.note), keyToSound: take.keyToSound,
+                    notes: take.keys.reduce(into: []) { if !$0.contains($1.note) { $0.append($1.note) } },
+                    keyToSound: take.keyToSound,
                     peak: take.peak, format: writer.format,
                     dropouts: history.dropouts - dropoutsAtStart,
                     ending: take.ending, waveform: writer.waveform(bars: 64)

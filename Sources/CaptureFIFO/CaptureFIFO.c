@@ -135,6 +135,11 @@ uint64_t capture_fifo_dropped(const capture_fifo *fifo) {
     return atomic_load_explicit(&((capture_fifo *)fifo)->dropped, memory_order_relaxed);
 }
 
+uint64_t capture_fifo_callbacks(const capture_fifo *fifo) {
+    return atomic_load_explicit(&((capture_fifo *)fifo)->blocks_written, memory_order_relaxed)
+         + capture_fifo_dropped(fifo);
+}
+
 #if defined(__APPLE__)
 
 // More streams than any interface I know of; the rest would be ignored.
