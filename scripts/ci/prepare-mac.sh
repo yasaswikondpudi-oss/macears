@@ -47,8 +47,10 @@ permissions)
     }
     answer "${2:-2}" AudioCapture 0 local.macears
     answer 2 Microphone 0 local.macears.testdaw
-    # Command-line tools count as part of what started them, which is this program on
-    # GitHub's Macs. It may already take pictures of windows and use the microphone.
-    for permission in AudioCapture Accessibility PostEvent; do answer 2 $permission 1 /opt/hca/hosted-compute-agent; done
+    # Command-line tools count as part of what started them, which is one of these programs
+    # on GitHub's Macs. They may already take pictures of windows and use the microphone.
+    for agent in /opt/hca/hosted-compute-agent /usr/local/opt/runner/provisioner/provisioner; do
+        for permission in AudioCapture Accessibility PostEvent; do answer 2 $permission 1 $agent; done
+    done
     ;;
 esac

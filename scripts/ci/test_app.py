@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Uses the finished app like a person would, on one of GitHub's Macs, and checks
 every file it makes. Pictures, samples and reports go to build/results."""
-import pathlib, shutil, subprocess, sys, tempfile, time, wave
+import pathlib, platform, shutil, subprocess, sys, tempfile, time, wave
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP, DAW = ROOT / "build/MacEars.app", ROOT / "build/TestDAW.app"
@@ -37,7 +37,7 @@ def picture(name):
     subprocess.run(["screencapture", "-x", "-o", f"-l{windows[0]}", RESULTS / f"{name}.png"])
 
 
-def open_app(name, *options, app=APP, source=DAW, appearance="Light", processor="arm64"):
+def open_app(name, *options, app=APP, source=DAW, appearance="Light", processor=platform.machine()):
     folder = RESULTS / name
     subprocess.run(["open", "--arch", processor, app, "--args", "-sourcePath", source, "-folderPath", folder,
                     "-AppleInterfaceStyle", appearance, *options], check=True)
@@ -133,13 +133,13 @@ def with_any_sound():
 
 
 def with_big_interface():
-    """The version for Intel Macs, recording outputs 3 and 4 of a device with 16, at 96 kHz,
-    while the Mac's own output is another one."""
+    """Outputs 3 and 4 of a device with 16, at 96 kHz, while the Mac's own output is another one.
+    Always recorded by the version for Intel Macs, which newer ones can run too."""
     print("== 16 channels, 96 kHz, Intel version", flush=True)
     folder = open_app("interface", "-trigger", "midiKey", "-leadIn", "0.2", "-stopAfter", "1", "-isMuted", "YES", "-listensAtLaunch", "YES",
                       processor="x86_64")
     flags = subprocess.run("ps -o flags= -p $(pgrep -x MacEars)", shell=True, capture_output=True, text=True).stdout.strip()
-    check(flags and int(flags, 16) & 0x20000, "it really runs as an Intel app")      # P_TRANSLATED
+    check(platform.machine() == "x86_64" or int(flags, 16) & 0x20000, "it really runs as an Intel app")      # P_TRANSLATED
     truth = open_daw("interface", "--device", "BlackHole16ch_UID", "--rate", "96000", "--channel", "2")
     check(wait_for("Recording", 15), "starts by itself")
     finish(truth)

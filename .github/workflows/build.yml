@@ -18,23 +18,18 @@ defaults:
     shell: bash     # named explicitly, it doesn't let "tee" hide a failure
 
 jobs:
-  logic:
-    name: Recording logic
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - run: |
-          mkdir -p build/results
-          swift test --parallel 2>&1 | tee build/results/logic.txt
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with: {name: results-logic, path: build/results}
-
   app:
-    name: The app, with real sound
-    runs-on: macos-15
-    timeout-minutes: 20
+    name: ${{ matrix.mac }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # GitHub is often short of Macs. Each of these does everything, so the first free one is enough.
+        mac: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 25
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
 
@@ -44,10 +39,8 @@ jobs:
           nohup scripts/ci/prepare-mac.sh devices > build/results/devices.txt 2>&1 &
 
       - name: Build the app
-        run: ARCHS="arm64 x86_64" scripts/build-app.sh "1.0.$GITHUB_RUN_NUMBER" 2>&1 | tee build/results/build.txt
-
-      - uses: actions/upload-artifact@v7
-        with: {name: MacEars, path: build/MacEars.zip}
+        id: build
+        run: ARCHS="arm64 x86_64" scripts/build-app.sh "$VERSION" 2>&1 | tee build/results/build.txt
 
       - name: Get the Mac ready for sound
         id: ready
@@ -65,36 +58,17 @@ jobs:
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: scripts/ci/test_app.py 2>&1 | tee build/results/app.txt
 
-      - uses: actions/upload-artifact@v7
+      - name: Test the recording logic
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: swift test --parallel 2>&1 | tee build/results/logic.txt
+
+      - name: Keep the results on a branch of their own
         if: ${{ !cancelled() }}
-        with: {name: results-app, path: build/results}
+        run: scripts/ci/keep-results.sh "test-results-${{ matrix.mac }}"
 
-  finish:
-    name: Publish
-    needs: [logic, app]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/download-artifact@v8
-        with: {pattern: results-*, path: build/results, merge-multiple: true}
-
-      - name: Keep the results on the branch "test-results"
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: scripts/ci/keep-results.sh
-
-      - uses: actions/download-artifact@v8
-        if: ${{ needs.logic.result == 'success' && needs.app.result == 'success' }}
-        with: {name: MacEars, path: build}
-
-      - name: Publish the app
-        if: ${{ needs.logic.result == 'success' && needs.app.result == 'success' && github.ref == 'refs/heads/main' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Publish the app, unless another Mac was faster
+        if: ${{ success() && github.ref == 'refs/heads/main' }}
         run: |
-          version="1.0.$GITHUB_RUN_NUMBER"
-          gh release create "v$version" build/MacEars.zip --target "$GITHUB_SHA" --title "MacEars $version" \
+          gh release view "v$VERSION" > /dev/null 2>&1 ||
+          gh release create "v$VERSION" build/MacEars.zip --target "$GITHUB_SHA" --title "MacEars $VERSION" \
             --notes "Download **MacEars.zip** below. The [README](https://github.com/$GITHUB_REPOSITORY#readme) explains how to open it the first time."
