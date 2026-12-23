@@ -19,10 +19,12 @@ targets += [
     .target(name: "MacAudio", dependencies: ["CatcherCore", "CaptureFIFO"]),
     // The window.
     .executableTarget(name: "SampleCatcher", dependencies: ["CatcherCore", "MacAudio"]),
-    // For the tests on GitHub's Macs: a stand-in for FL Studio, and a measuring tool. Not part of the app.
+    // For the tests on GitHub's Macs, not part of the app: a stand-in for FL Studio,
+    // a tool that measures taps, and one that uses the app's window like a person would.
     .target(name: "TestSound", path: "Tools/TestSound"),
     .executableTarget(name: "TestDAW", dependencies: ["TestSound"], path: "Tools/TestDAW"),
     .executableTarget(name: "TapProbe", dependencies: ["MacAudio", "CaptureFIFO", "TestSound"], path: "Tools/TapProbe"),
+    .executableTarget(name: "WindowProbe", dependencies: ["MacAudio"], path: "Tools/WindowProbe"),
 ]
 #endif
 

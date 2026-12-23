@@ -1,0 +1,69 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to publish the finished app and the test results
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash   # named explicitly, it doesn't let "tee" hide a failure
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install virtual sound devices, in the background
+        run: |
+          mkdir -p build/results
+          nohup scripts/ci/prepare-mac.sh devices > build/results/devices.txt 2>&1 &
+
+      - name: Build the app
+        id: build
+        run: scripts/build-app.sh "1.0.$GITHUB_RUN_NUMBER" 2>&1 | tee build/results/build.txt
+
+      - name: Test the recording logic
+        run: swift test --parallel 2>&1 | tee build/results/tests.txt
+
+      - name: Get the Mac ready for sound
+        id: ready
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          {
+            scripts/ci/prepare-mac.sh tools
+            scripts/ci/prepare-mac.sh permissions
+            .build/release/WindowProbe output BlackHole2ch_UID
+          } 2>&1 | tee build/results/ready.txt
+
+      - name: Measure how macOS hands over an app's sound
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: .build/release/TapProbe .build/release/TestDAW 2>&1 | tee build/results/probe.txt
+
+      - name: Use the app like a person would
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: scripts/ci/test_app.py 2>&1 | tee build/results/app.txt
+
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: scripts/ci/keep-results.sh
+
+      - name: Publish the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="1.0.$GITHUB_RUN_NUMBER"
+          gh release create "v$version" build/SampleCatcher.zip --target "$GITHUB_SHA" --title "Sample Catcher $version" \
+            --notes "Download **SampleCatcher.zip** below. The [README](https://github.com/$GITHUB_REPOSITORY#readme) explains how to open it the first time."

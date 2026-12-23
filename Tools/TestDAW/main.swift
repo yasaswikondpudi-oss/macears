@@ -1,8 +1,9 @@
 // Stands in for FL Studio when the app is tested on GitHub's Macs. Not part of the app.
 //
-//   TestDAW --score keys --truth out.json    plays a tune on its own virtual MIDI
-//                                            keyboard and notes down what it did
-//   TestDAW --remote                         does what TapProbe tells it to
+//   TestDAW --truth out.json    plays a tune on its own virtual MIDI keyboard and
+//                               notes down what it did. More options: --device <UID>,
+//                               --rate <Hz>, --channel <first output>, --wait <seconds>
+//   TestDAW --remote            does what TapProbe tells it to
 import AppKit
 import CoreAudio
 import CoreMIDI

@@ -1,16 +1,13 @@
 // Measures how macOS taps behave, on GitHub's Macs. Not part of the app.
 //
-//   TapProbe measure <TestDAW>        prints one line per measurement
-//   TapProbe windows <bundle id>      prints the numbers of an app's windows, for screenshots
-//   TapProbe quit <bundle id>         asks an app to quit and waits until it has
-import AppKit
+//   TapProbe <path of TestDAW>        prints one line per measurement
 import CaptureFIFO
 import CoreAudio
+import Foundation
 import MacAudio
 import TestSound
 
 setvbuf(stdout, nil, _IOLBF, 0)
-let arguments = CommandLine.arguments
 
 func say(_ name: String, _ text: String) { print("PROBE \(name.padding(toLength: 34, withPad: " ", startingAt: 0)) \(text)") }
 
@@ -279,31 +276,4 @@ func measure(_ path: String) throws {
     source.quit()
 }
 
-// MARK: - Helpers for the scripts
-
-func apps(_ id: String) -> [NSRunningApplication] { NSRunningApplication.runningApplications(withBundleIdentifier: id) }
-
-switch arguments.dropFirst().first {
-case "measure":
-    do { try measure(arguments[2]) } catch { say("STOPPED", "\(error)"); exit(1) }
-
-case "windows":
-    let pids = Set(apps(arguments[2]).map(\.processIdentifier))
-    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-    for window in windows where pids.contains(window[kCGWindowOwnerPID as String] as? pid_t ?? 0) {
-        print(window[kCGWindowNumber as String] as? Int ?? 0)
-    }
-
-case "quit":
-    let running = apps(arguments[2])
-    running.forEach { $0.terminate() }
-    for _ in 0..<100 where running.contains(where: { !$0.isTerminated }) { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
-    let survivors = running.filter { !$0.isTerminated }
-    survivors.forEach { $0.forceTerminate() }
-    print(running.isEmpty ? "was not running" : survivors.isEmpty ? "quit" : "HAD TO BE KILLED")
-    exit(running.isEmpty || !survivors.isEmpty ? 1 : 0)
-
-default:
-    print("use measure, windows or quit")
-    exit(1)
-}
+do { try measure(CommandLine.arguments[1]) } catch { say("STOPPED", "\(error)"); exit(1) }

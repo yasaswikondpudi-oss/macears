@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Uses the finished app like a person would, on one of GitHub's Macs, and checks
+every file it makes. Pictures, samples and reports go to build/results."""
+import json, pathlib, shutil, subprocess, sys, time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+APP, DAW = ROOT / "build/Sample Catcher.app", ROOT / "build/TestDAW.app"
+PROBE = ROOT / ".build/release/WindowProbe"
+RESULTS = ROOT / "build/results"
+ID = "local.samplecatcher"
+
+problems, checkers = [], []
+
+
+def check(fine, text):
+    print(("  ok    " if fine else "  WRONG ") + text, flush=True)
+    if not fine: problems.append(text)
+
+
+def probe(*arguments):
+    return subprocess.run([PROBE, *arguments], capture_output=True, text=True, timeout=60)
+
+
+def wait_for(text, seconds):
+    """Waits until something in the window says this. Ends in … if more may follow."""
+    wanted = '"' + (text[:-1] if text.endswith("…") else text + '"')
+    end = time.time() + seconds
+    while wanted not in probe("tree", ID).stdout:
+        if time.time() > end: return False
+        time.sleep(0.1)
+    return True
+
+
+def picture(name):
+    windows = probe("windows", ID).stdout.split()
+    if not windows: return check(False, f"there is a window to photograph for {name}")
+    subprocess.run(["screencapture", "-x", "-o", f"-l{windows[0]}", RESULTS / f"{name}.png"])
+
+
+def open_app(name, *options, appearance="Light"):
+    folder = RESULTS / name
+    subprocess.run(["open", APP, "--args", "-sourcePath", DAW, "-folderPath", folder, "-AppleInterfaceStyle", appearance, *options], check=True)
+    check(wait_for("Samples", 15), "the window opens")
+    return folder
+
+
+def open_daw(name, *options):
+    truth = RESULTS / f"{name}.json"
+    truth.unlink(missing_ok=True)
+    subprocess.run(["open", "-n", DAW, "--args", "--truth", truth, *options], check=True)
+    return truth
+
+
+def finish(truth):
+    end = time.time() + 45
+    while not truth.exists() and time.time() < end: time.sleep(0.2)
+    check(truth.exists(), "the tune was played")
+    time.sleep(1)
+
+
+def quit_app():
+    left = probe("quit", ID)
+    check(left.returncode == 0, "the app quits by itself " + left.stderr.strip())
+
+
+def compare(name, truth, *options):
+    """Checks the files against what was played. Reads a lot, so not while sound is running."""
+    report = open(RESULTS / f"{name}.txt", "w")
+    checkers.append((name, subprocess.Popen([sys.executable, ROOT / "scripts/check_samples.py", RESULTS / f"{name}-files", truth, *options],
+                                            stdout=report, stderr=subprocess.STDOUT)))
+
+
+def names(folder): return sorted(p.name for p in folder.glob("*.wav"))
+
+
+def with_keys():
+    """The usual way: a MIDI keyboard, default settings, the app opened first."""
+    print("== MIDI keyboard", flush=True)
+    folder = open_app("keys", "-listensAtLaunch", "YES")
+    check(wait_for("TestDAW isn’t open.", 10), "says that the app to record isn't open")
+    picture("keys-1-waiting")
+    truth = open_daw("keys")
+    check(wait_for("Play a key", 10), "connects as soon as the app is there")
+    check(wait_for("Recording", 10), "starts by itself")
+    picture("keys-2-recording")
+    finish(truth)
+    check(wait_for("Play a key", 5), "stops by itself")
+    picture("keys-3-samples")
+    shutil.copytree(folder, RESULTS / "keys-files")
+    compare("keys", truth)
+
+    # Renaming: click on the name, type, press Return.
+    oldest = names(folder)[0]
+    subprocess.run(["open", APP])
+    probe("click", ID, oldest.removesuffix(".wav"))
+    time.sleep(0.7)
+    picture("keys-4-renaming")
+    probe("type", "Deep Pluck 01: C5\\n")
+    time.sleep(0.7)
+    check("Deep Pluck 01- C5.wav" in names(folder) and oldest not in names(folder), f"a sample can be called anything: {names(folder)}")
+    newest = names(folder)[-2]
+    probe("click", ID, newest.removesuffix(".wav"))
+    time.sleep(0.5)
+    probe("type", "oops\\e")
+    time.sleep(0.5)
+    check(newest in names(folder), "Escape leaves the name alone")
+    picture("keys-5-renamed")
+    (RESULTS / "window.txt").write_text(probe("tree", ID).stdout)
+    quit_app()
+
+    open_app("keys")
+    check(wait_for("Deep Pluck 01- C5", 5), "the samples are still listed after opening the app again")
+    quit_app()
+
+
+def with_any_sound():
+    """No keyboard needed, the recorded app muted, started with the buttons."""
+    print("== Any sound, muted", flush=True)
+    truth = open_daw("sound", "--rate", "44100", "--wait", "12")
+    folder = open_app("sound", "-trigger", "anySound", "-leadIn", "1", "-stopAfter", "0.2", appearance="Dark")
+    picture("sound-1-ready")
+    probe("click", ID, "Mute")
+    probe("click", ID, "Start")
+    check(wait_for("Listening", 8), "starts to listen")
+    check(wait_for("Recording", 15), "starts by itself")
+    picture("sound-2-recording")
+    finish(truth)
+    picture("sound-3-samples")
+    quit_app()
+    shutil.copytree(folder, RESULTS / "sound-files")
+    compare("sound", truth, "--trigger", "anySound", "--lead", "1", "--stop", "0.2", "--muted")
+
+
+def with_big_interface():
+    """Outputs 3 and 4 of a device with 16, at 96 kHz, while the Mac's own output is another one."""
+    print("== 16 channels, 96 kHz", flush=True)
+    folder = open_app("interface", "-trigger", "midiKey", "-leadIn", "0.2", "-stopAfter", "1", "-isMuted", "YES", "-listensAtLaunch", "YES")
+    truth = open_daw("interface", "--device", "BlackHole16ch_UID", "--rate", "96000", "--channel", "2")
+    check(wait_for("Recording", 15), "starts by itself")
+    finish(truth)
+    quit_app()
+    shutil.copytree(folder, RESULTS / "interface-files")
+    compare("interface", truth, "--lead", "0.2", "--stop", "1", "--muted")
+
+
+def without_permission():
+    print("== Permission", flush=True)
+    subprocess.run([ROOT / "scripts/ci/prepare-mac.sh", "permissions", "0"], stdout=subprocess.DEVNULL)
+    open_daw("denied", "--wait", "20")
+    open_app("denied", "-listensAtLaunch", "YES")
+    check(wait_for("No permission", 10), "says when macOS doesn't allow recording")
+    picture("permission-1-denied")
+    quit_app()
+
+    subprocess.run(["tccutil", "reset", "AudioCapture", ID])
+    open_app("denied", "-listensAtLaunch", "YES")
+    asked = wait_for("macOS is asking…", 10)
+    time.sleep(1)
+    subprocess.run(["screencapture", "-x", RESULTS / "permission-2-question.png"])
+    check(asked, "macOS asks for permission the first time")
+    quit_app()
+
+
+if __name__ == "__main__":
+    subprocess.run(["defaults", "delete", ID], capture_output=True)
+    for scenario in (with_keys, with_any_sound, with_big_interface, without_permission):
+        try:
+            scenario()
+        except Exception as error:
+            check(False, f"{scenario.__name__} stopped: {error!r}")
+            probe("quit", ID)
+        subprocess.run(["pkill", "-x", "TestDAW"])
+
+    for name, checker in checkers:
+        print(f"== Files of “{name}”", flush=True)
+        code = checker.wait()
+        print((RESULTS / f"{name}.txt").read_text(), flush=True)
+        if code: problems.append(f"files of {name}")
+        else: shutil.rmtree(RESULTS / f"{name}-files")
+        shutil.rmtree(RESULTS / name)
+
+    with open(RESULTS / "app-log.txt", "w") as log:
+        subprocess.run(["log", "show", "--last", "6m", "--style", "compact", "--predicate", f'subsystem == "{ID}"'], stdout=log, timeout=90)
+    for crash in pathlib.Path.home().glob("Library/Logs/DiagnosticReports/*"):
+        if crash.name.startswith(("SampleCatcher", "TestDAW", "TapProbe")):
+            shutil.copy(crash, RESULTS)
+            check(False, f"nothing crashed, but there is {crash.name}")
+
+    print("ALL GOOD" if not problems else f"{len(problems)} PROBLEMS: " + "; ".join(problems))
+    sys.exit(1 if problems else 0)
