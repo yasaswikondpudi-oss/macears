@@ -44,6 +44,6 @@ If you play another key while the last sound is still ringing, both go into the 
 
 ## Build it yourself
 
-`scripts/build-app.sh` builds the app into `build/`. It needs Xcode 16 or its command line tools.
+`scripts/install.sh` builds MacEars on your own Mac, puts it into the Applications folder and opens it. It needs Apple's command line tools, which `xcode-select --install` installs. `scripts/build-app.sh` only builds the app, into `build/`.
 
 `swift test` checks the recording logic, on a Mac or on Linux. On GitHub's Macs, `scripts/ci/test_app.py` also runs the finished app next to a small stand-in for FL Studio and compares every recorded file with what was played.
