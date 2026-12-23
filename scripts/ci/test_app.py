@@ -37,9 +37,10 @@ def picture(name):
     subprocess.run(["screencapture", "-x", "-o", f"-l{windows[0]}", RESULTS / f"{name}.png"])
 
 
-def open_app(name, *options, appearance="Light"):
+def open_app(name, *options, appearance="Light", processor="arm64"):
     folder = RESULTS / name
-    subprocess.run(["open", APP, "--args", "-sourcePath", DAW, "-folderPath", folder, "-AppleInterfaceStyle", appearance, *options], check=True)
+    subprocess.run(["open", "--arch", processor, APP, "--args", "-sourcePath", DAW, "-folderPath", folder,
+                    "-AppleInterfaceStyle", appearance, *options], check=True)
     check(wait_for("Samples", 15), "the window opens")
     return folder
 
@@ -132,9 +133,13 @@ def with_any_sound():
 
 
 def with_big_interface():
-    """Outputs 3 and 4 of a device with 16, at 96 kHz, while the Mac's own output is another one."""
-    print("== 16 channels, 96 kHz", flush=True)
-    folder = open_app("interface", "-trigger", "midiKey", "-leadIn", "0.2", "-stopAfter", "1", "-isMuted", "YES", "-listensAtLaunch", "YES")
+    """The version for Intel Macs, recording outputs 3 and 4 of a device with 16, at 96 kHz,
+    while the Mac's own output is another one."""
+    print("== 16 channels, 96 kHz, Intel version", flush=True)
+    folder = open_app("interface", "-trigger", "midiKey", "-leadIn", "0.2", "-stopAfter", "1", "-isMuted", "YES", "-listensAtLaunch", "YES",
+                      processor="x86_64")
+    flags = subprocess.run("ps -o flags= -p $(pgrep -x MacEars)", shell=True, capture_output=True, text=True).stdout.strip()
+    check(flags and int(flags, 16) & 0x20000, "it really runs as an Intel app")      # P_TRANSLATED
     truth = open_daw("interface", "--device", "BlackHole16ch_UID", "--rate", "96000", "--channel", "2")
     check(wait_for("Recording", 15), "starts by itself")
     finish(truth)
