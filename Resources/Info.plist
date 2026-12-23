@@ -5,17 +5,17 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Sample Catcher</string>
+	<string>MacEars</string>
 	<key>CFBundleExecutable</key>
-	<string>SampleCatcher</string>
+	<string>MacEars</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>local.samplecatcher</string>
+	<string>local.macears</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Sample Catcher</string>
+	<string>MacEars</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -27,7 +27,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>14.2</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Sample Catcher records the sound of the app you choose and saves it as samples on this Mac.</string>
+	<string>MacEars records the sound of the app you choose and saves it as samples on this Mac.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

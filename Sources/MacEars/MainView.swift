@@ -36,7 +36,7 @@ struct TransportView: View {
                 Label("Mute", systemImage: model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
             }
             .toggleStyle(.button)
-            .help("Silences \(model.sourceName) while Sample Catcher is listening. Recordings aren’t affected.")
+            .help("Silences \(model.sourceName) while MacEars is listening. Recordings aren’t affected.")
             Button { model.isListening ? model.stop() : model.start() } label: {
                 Text(model.isListening ? "Stop" : "Start").frame(minWidth: 64)
             }

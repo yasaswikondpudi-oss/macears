@@ -1,5 +1,5 @@
 import XCTest
-@testable import CatcherCore
+@testable import RecorderCore
 
 final class AudioHistoryTests: XCTestCase {
     private func append(_ history: AudioHistory, _ values: [Float], time: Double, sampleTime: Double?) {

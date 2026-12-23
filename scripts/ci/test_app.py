@@ -4,10 +4,10 @@ every file it makes. Pictures, samples and reports go to build/results."""
 import json, pathlib, shutil, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-APP, DAW = ROOT / "build/Sample Catcher.app", ROOT / "build/TestDAW.app"
+APP, DAW = ROOT / "build/MacEars.app", ROOT / "build/TestDAW.app"
 PROBE = ROOT / ".build/release/WindowProbe"
 RESULTS = ROOT / "build/results"
-ID = "local.samplecatcher"
+ID = "local.macears"
 
 problems, checkers = [], []
 
@@ -182,7 +182,7 @@ if __name__ == "__main__":
     with open(RESULTS / "app-log.txt", "w") as log:
         subprocess.run(["log", "show", "--last", "6m", "--style", "compact", "--predicate", f'subsystem == "{ID}"'], stdout=log, timeout=90)
     for crash in pathlib.Path.home().glob("Library/Logs/DiagnosticReports/*"):
-        if crash.name.startswith(("SampleCatcher", "TestDAW", "TapProbe")):
+        if crash.name.startswith(("MacEars", "TestDAW", "TapProbe")):
             shutil.copy(crash, RESULTS)
             check(False, f"nothing crashed, but there is {crash.name}")
 

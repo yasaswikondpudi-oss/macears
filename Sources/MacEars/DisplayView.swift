@@ -1,4 +1,4 @@
-import CatcherCore
+import RecorderCore
 import SwiftUI
 
 /// The recorder's display, like the one on a hardware sampler. Unlit when off,

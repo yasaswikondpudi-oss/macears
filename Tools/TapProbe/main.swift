@@ -251,14 +251,14 @@ func measure(_ path: String) throws {
     // MARK: A device with several output streams, like some interfaces
     var both = AudioObjectID(kAudioObjectUnknown)
     let composition: [String: Any] = [
-        kAudioAggregateDeviceNameKey: "Both", kAudioAggregateDeviceUIDKey: "local.samplecatcher.both",
+        kAudioAggregateDeviceNameKey: "Both", kAudioAggregateDeviceUIDKey: "local.macears.both",
         kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: small], [kAudioSubDeviceUIDKey: big]],
     ]
     let made = AudioHardwareCreateAggregateDevice(composition as CFDictionary, &both)
     defer { AudioHardwareDestroyAggregateDevice(both) }
     usleep(500_000)
     for channel in [0, 2, 4] {
-        source.ask("open local.samplecatcher.both 48000 \(channel)")
+        source.ask("open local.macears.both 48000 \(channel)")
         guard let inUse = OutputRoute.inUse(by: source.audio) else { say("two streams", "no route, made \(made)"); break }
         route = inUse
         for method in [TapSession.Method.mixdown, .streams] {

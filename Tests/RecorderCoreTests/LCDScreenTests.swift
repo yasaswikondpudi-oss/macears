@@ -1,5 +1,5 @@
 import XCTest
-@testable import CatcherCore
+@testable import RecorderCore
 
 final class LCDScreenTests: XCTestCase {
     private func rows(_ bitmap: LCDBitmap) -> [String] {

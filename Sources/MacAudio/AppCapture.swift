@@ -24,9 +24,9 @@ public final class AppCapture {
     /// Called on a background queue with every new connection.
     public var onFeed: (CaptureFeed) -> Void = { _ in }
 
-    private let log = Logger(subsystem: "local.samplecatcher", category: "capture")
+    private let log = Logger(subsystem: "local.macears", category: "capture")
     /// Creating a tap can block for a long time, so it all happens here.
-    private let queue = DispatchQueue(label: "local.samplecatcher.capture", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "local.macears.capture", qos: .userInitiated)
 
     // Only touched on `queue`.
     private var source: SourceApp?

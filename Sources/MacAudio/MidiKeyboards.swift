@@ -1,4 +1,4 @@
-import CatcherCore
+import RecorderCore
 import CoreMIDI
 import Foundation
 import os
@@ -12,7 +12,7 @@ public final class MidiKeyboards {
     public var onChange: ([String]) -> Void = { _ in }
 
     /// The first contact with CoreMIDI can take a while, so none of this happens on the main thread.
-    private let queue = DispatchQueue(label: "local.samplecatcher.midi", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "local.macears.midi", qos: .userInitiated)
     private var client = MIDIClientRef()
     private var port = MIDIPortRef()
     private var connected: Set<MIDIEndpointRef> = []
@@ -22,7 +22,7 @@ public final class MidiKeyboards {
     public func start() {
         queue.async { [self] in
             do {
-                try check(MIDIClientCreateWithBlock("Sample Catcher" as CFString, &client) { [weak self] notification in
+                try check(MIDIClientCreateWithBlock("MacEars" as CFString, &client) { [weak self] notification in
                     guard let self, notification.pointee.messageID == .msgSetupChanged else { return }
                     queue.async { self.connectAll() }
                 }, "Opening MIDI")
@@ -30,7 +30,7 @@ public final class MidiKeyboards {
                     self?.receive(events)
                 }, "Opening a MIDI input")
             } catch {
-                Logger(subsystem: "local.samplecatcher", category: "midi").error("\(error.localizedDescription, privacy: .public)")
+                Logger(subsystem: "local.macears", category: "midi").error("\(error.localizedDescription, privacy: .public)")
             }
             connectAll()
         }

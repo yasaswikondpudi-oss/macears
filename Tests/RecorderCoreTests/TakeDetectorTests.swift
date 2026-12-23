@@ -1,5 +1,5 @@
 import XCTest
-@testable import CatcherCore
+@testable import RecorderCore
 
 final class TakeDetectorTests: XCTestCase {
     private let rate = 48_000.0

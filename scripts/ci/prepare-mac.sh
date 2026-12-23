@@ -26,7 +26,7 @@ tools)
     while read -r key value; do
         plutil -insert "$key" -string "$value" build/TestDAW.app/Contents/Info.plist
     done <<'KEYS'
-CFBundleIdentifier local.samplecatcher.testdaw
+CFBundleIdentifier local.macears.testdaw
 CFBundleName TestDAW
 CFBundleExecutable TestDAW
 CFBundlePackageType APPL
@@ -45,8 +45,8 @@ permissions)
         sudo sqlite3 -cmd '.timeout 10000' "/$database" "$row"
         sqlite3 -cmd '.timeout 10000' "$HOME/$database" "$row"
     }
-    answer "${2:-2}" AudioCapture 0 local.samplecatcher
-    answer 2 Microphone 0 local.samplecatcher.testdaw
+    answer "${2:-2}" AudioCapture 0 local.macears
+    answer 2 Microphone 0 local.macears.testdaw
     # Command-line tools count as part of what started them, which is this program on
     # GitHub's Macs. It may already take pictures of windows and use the microphone.
     for permission in AudioCapture Accessibility PostEvent; do answer 2 $permission 1 /opt/hca/hosted-compute-agent; done

@@ -1,4 +1,4 @@
-import CatcherCore
+import RecorderCore
 import Foundation
 
 /// The whole recorder without its window: listens to an app and to the MIDI
@@ -17,7 +17,7 @@ public final class Recorder {
     private let keyboards = MidiKeyboards()
 
     /// Runs the engine. Independent of the window, which may be busy.
-    private let queue = DispatchQueue(label: "local.samplecatcher.recorder", qos: .userInteractive)
+    private let queue = DispatchQueue(label: "local.macears.recorder", qos: .userInteractive)
     // Only touched on `queue`.
     private var settings: RecorderSettings
     private var output: RecorderEngine.Output

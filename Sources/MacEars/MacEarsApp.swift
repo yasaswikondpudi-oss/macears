@@ -1,12 +1,12 @@
 import SwiftUI
 
 @main
-struct SampleCatcherApp: App {
+struct MacEarsApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var model = AppModel()
 
     var body: some Scene {
-        Window("Sample Catcher", id: "main") {
+        Window("MacEars", id: "main") {
             MainView(model: model)
                 .onAppear { delegate.opened(model) }
         }

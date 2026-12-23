@@ -90,7 +90,7 @@ public final class TapSession {
         }
         var taps: [AudioObject] = []
         for description in descriptions {
-            description.name = "Sample Catcher"
+            description.name = "MacEars"
             description.uuid = UUID()
             description.isPrivate = true
             description.muteBehavior = Self.muteBehavior(isMuted)
@@ -105,7 +105,7 @@ public final class TapSession {
         // A tap can only be read through a device. This one contains nothing
         // else, and only this app can see it.
         let composition: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "Sample Catcher",
+            kAudioAggregateDeviceNameKey: "MacEars",
             kAudioAggregateDeviceUIDKey: UUID().uuidString,
             kAudioAggregateDeviceIsPrivateKey: true,
             // Always running, so there is a "before" to include when a sound starts.

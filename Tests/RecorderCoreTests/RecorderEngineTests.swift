@@ -1,6 +1,6 @@
 import CaptureFIFO
 import XCTest
-@testable import CatcherCore
+@testable import RecorderCore
 
 /// The whole chain, from the audio thread's queue to files on disk.
 final class RecorderEngineTests: XCTestCase {

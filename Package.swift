@@ -9,16 +9,16 @@ var targets: [Target] = [
         linkerSettings: [.linkedFramework("CoreAudio", .when(platforms: [.macOS]))]
     ),
     // Everything that decides what a sample is. No Mac-only code, so it is tested on its own.
-    .target(name: "CatcherCore", dependencies: ["CaptureFIFO"]),
-    .testTarget(name: "CatcherCoreTests", dependencies: ["CatcherCore", "CaptureFIFO"]),
+    .target(name: "RecorderCore", dependencies: ["CaptureFIFO"]),
+    .testTarget(name: "RecorderCoreTests", dependencies: ["RecorderCore", "CaptureFIFO"]),
 ]
 
 #if os(macOS)
 targets += [
     // Everything that talks to macOS about sound and MIDI.
-    .target(name: "MacAudio", dependencies: ["CatcherCore", "CaptureFIFO"]),
+    .target(name: "MacAudio", dependencies: ["RecorderCore", "CaptureFIFO"]),
     // The window.
-    .executableTarget(name: "SampleCatcher", dependencies: ["CatcherCore", "MacAudio"]),
+    .executableTarget(name: "MacEars", dependencies: ["RecorderCore", "MacAudio"]),
     // For the tests on GitHub's Macs, not part of the app: a stand-in for FL Studio,
     // a tool that measures taps, and one that uses the app's window like a person would.
     .target(name: "TestSound", path: "Tools/TestSound"),
@@ -29,7 +29,7 @@ targets += [
 #endif
 
 let package = Package(
-    name: "SampleCatcher",
+    name: "MacEars",
     platforms: [.macOS("14.2")],   // the first version that can record a single app
     targets: targets,
     swiftLanguageVersions: [.v5]

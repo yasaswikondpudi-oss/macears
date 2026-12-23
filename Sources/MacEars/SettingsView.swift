@@ -1,4 +1,4 @@
-import CatcherCore
+import RecorderCore
 import SwiftUI
 
 struct SettingsView: View {

@@ -1,5 +1,5 @@
 import XCTest
-@testable import CatcherCore
+@testable import RecorderCore
 
 final class FileTests: XCTestCase {
     private var folder: URL!

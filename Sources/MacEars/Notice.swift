@@ -1,4 +1,4 @@
-import CatcherCore
+import RecorderCore
 import SwiftUI
 
 /// Something the user should know, and what to do about it. One at a time, the
@@ -17,12 +17,12 @@ struct Notice {
         }
         switch model.connection {
         case .connecting where model.isMacOSAsking:
-            self.init("hand.raised", "macOS is asking whether Sample Catcher may record other apps. Choose Allow.")
+            self.init("hand.raised", "macOS is asking whether MacEars may record other apps. Choose Allow.")
         case .noPermission:
-            self.init("hand.raised", "macOS doesn’t let Sample Catcher record other apps yet. In System Settings, turn it on under System Audio Recording Only.",
+            self.init("hand.raised", "macOS doesn’t let MacEars record other apps yet. In System Settings, turn it on under System Audio Recording Only.",
                       ("Open System Settings", model.openPrivacySettings))
         case .needsRelaunch:
-            self.init("hand.raised", "macOS stopped waiting for your answer. Reopen Sample Catcher, press Start and choose Allow.",
+            self.init("hand.raised", "macOS stopped waiting for your answer. Reopen MacEars, press Start and choose Allow.",
                       ("Reopen", model.relaunch))
         case .waitingForApp where !model.isSourceOpen:
             self.init("app.dashed", "\(app) isn’t open.", ("Open \(app)", model.openSource))

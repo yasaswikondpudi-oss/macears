@@ -1,5 +1,5 @@
 import AppKit
-import CatcherCore
+import RecorderCore
 import MacAudio
 import Observation
 import UniformTypeIdentifiers
@@ -86,7 +86,7 @@ final class AppModel {
         )
         let folder = defaults.string(forKey: "folderPath").map { URL(fileURLWithPath: $0, isDirectory: true) }
         let output = RecorderEngine.Output(
-            folder: folder ?? URL.musicDirectory.appending(path: "SampleCatcher", directoryHint: .isDirectory),
+            folder: folder ?? URL.musicDirectory.appending(path: "MacEars", directoryHint: .isDirectory),
             prefix: defaults.string(forKey: "prefix") ?? "", format: choice("format", .int24)
         )
         self.recording = recording
@@ -113,7 +113,7 @@ final class AppModel {
                 MainActor.assumeIsolated { self?.updateOpenApps() }
             })
         }
-        // For the automatic tests: open -a "Sample Catcher" --args -listensAtLaunch YES
+        // For the automatic tests: open -a "MacEars" --args -listensAtLaunch YES
         if defaults.bool(forKey: "listensAtLaunch") { start() }
     }
 
@@ -300,7 +300,7 @@ extension RecordedSample {
 /// Remembers the list of samples between launches. The files themselves are
 /// ordinary files in the user's folder.
 enum SampleArchive {
-    private static let file = URL.applicationSupportDirectory.appending(path: "SampleCatcher/samples.json")
+    private static let file = URL.applicationSupportDirectory.appending(path: "MacEars/samples.json")
 
     static func load() -> [RecordedSample] {
         guard let data = try? Data(contentsOf: file) else { return [] }

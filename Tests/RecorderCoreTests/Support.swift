@@ -1,5 +1,5 @@
 import Foundation
-@testable import CatcherCore
+@testable import RecorderCore
 
 /// The same "random" numbers on every run, so a failure can be reproduced.
 struct Dice: RandomNumberGenerator {
@@ -62,7 +62,7 @@ struct WavFile {
 }
 
 func temporaryFolder() -> URL {
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("catcher-tests-\(UUID().uuidString)")
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("macears-tests-\(UUID().uuidString)")
     try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     return url
 }

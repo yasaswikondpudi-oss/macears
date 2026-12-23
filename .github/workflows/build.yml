@@ -65,5 +65,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="1.0.$GITHUB_RUN_NUMBER"
-          gh release create "v$version" build/SampleCatcher.zip --target "$GITHUB_SHA" --title "Sample Catcher $version" \
-            --notes "Download **SampleCatcher.zip** below. The [README](https://github.com/$GITHUB_REPOSITORY#readme) explains how to open it the first time."
+          gh release create "v$version" build/MacEars.zip --target "$GITHUB_SHA" --title "MacEars $version" \
+            --notes "Download **MacEars.zip** below. The [README](https://github.com/$GITHUB_REPOSITORY#readme) explains how to open it the first time."
