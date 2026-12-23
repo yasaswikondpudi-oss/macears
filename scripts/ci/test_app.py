@@ -37,9 +37,9 @@ def picture(name):
     subprocess.run(["screencapture", "-x", "-o", f"-l{windows[0]}", RESULTS / f"{name}.png"])
 
 
-def open_app(name, *options, source=DAW, appearance="Light", processor="arm64"):
+def open_app(name, *options, app=APP, source=DAW, appearance="Light", processor="arm64"):
     folder = RESULTS / name
-    subprocess.run(["open", "--arch", processor, APP, "--args", "-sourcePath", source, "-folderPath", folder,
+    subprocess.run(["open", "--arch", processor, app, "--args", "-sourcePath", source, "-folderPath", folder,
                     "-AppleInterfaceStyle", appearance, *options], check=True)
     check(wait_for("Samples", 15), "the window opens")
     return folder
@@ -182,27 +182,43 @@ def measure(path):
     return len(left) / rate, loud[0] / rate, (loud[-1] - loud[0]) / rate, max(map(abs, left))
 
 
-def without_permission():
+def permission():
+    """Denied, asked for the first time, and after an update of the app."""
     print("== Permission", flush=True)
+    listening = ("denied", "-listensAtLaunch", "YES")
     subprocess.run([ROOT / "scripts/ci/prepare-mac.sh", "permissions", "0"], stdout=subprocess.DEVNULL)
-    open_daw("denied", "--wait", "20")
-    open_app("denied", "-listensAtLaunch", "YES")
+    open_daw("denied", "--wait", "40")
+    open_app(*listening)
     check(wait_for("No permission", 10), "says when macOS doesn't allow recording")
     picture("permission-1-denied")
     quit_app()
 
     subprocess.run(["tccutil", "reset", "AudioCapture", ID])
-    open_app("denied", "-listensAtLaunch", "YES")
-    asked = wait_for("macOS is asking…", 10)
+    open_app(*listening)
+    check(wait_for("macOS is asking…", 10), "macOS asks for permission the first time")
     time.sleep(1)
     subprocess.run(["screencapture", "-x", RESULTS / "permission-2-question.png"])
-    check(asked, "macOS asks for permission the first time")
+    dialog = "com.apple.UserNotificationCenter"
+    (RESULTS / "question.txt").write_text(probe("tree", dialog).stdout)
+    probe("click", dialog, "Allow")
+    check(wait_for("Play a key", 10), "listens as soon as the answer is Allow")
+    quit_app()
+
+    # Any change to the app gives it a new signature, as an update does.
+    update = ROOT / "build/update/MacEars.app"
+    shutil.copytree(APP, update, dirs_exist_ok=True)
+    subprocess.run(["plutil", "-replace", "CFBundleVersion", "-string", "99", update / "Contents/Info.plist"], check=True)
+    subprocess.run(["codesign", "--force", "--sign", "-", update], check=True, capture_output=True)
+    open_app(*listening, app=update)
+    outcomes = {"Play a key": "still allowed", "macOS is asking…": "macOS asks again", "No permission": "denied without a question"}
+    print("  note  after an update: " + next((meaning for text, meaning in outcomes.items() if wait_for(text, 4)), "nothing happens"), flush=True)
+    subprocess.run(["screencapture", "-x", RESULTS / "permission-3-update.png"])
     quit_app()
 
 
 if __name__ == "__main__":
     subprocess.run(["defaults", "delete", ID], capture_output=True)
-    for scenario in (with_keys, with_any_sound, with_big_interface, with_browsers, without_permission):
+    for scenario in (with_keys, with_any_sound, with_big_interface, with_browsers, permission):
         try:
             scenario()
         except Exception as error:
