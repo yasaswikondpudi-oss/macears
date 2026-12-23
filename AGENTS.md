@@ -144,7 +144,7 @@ tccutil reset AudioCapture local.macears
 - `RecorderCore` and its tests also build on Linux. Everything else needs a Mac.
 - The project uses Swift 5 language mode and supports macOS 14.2 and newer.
 - The app is signed without an Apple developer account. Every new build has a new signature, and a permission given to the old one doesn't count for it. `install.sh` therefore makes macOS forget the old permission, so that it asks again.
-- `.github/workflows/build.yml` builds the app on GitHub's Macs, plays known sound through `TestDAW`, Chrome and Safari, and checks every recorded file. The results go to branches called `test-results-…`. If everything passes, it publishes a release.
+- `.github/workflows/build.yml` builds the app on one of GitHub's Macs (started by hand, it can use several kinds), plays known sound through `TestDAW`, Chrome and Safari, and checks every recorded file. The results go to branches called `test-results-…`. If everything passes, it publishes a release.
 
 Before you say that a change works: run the tests, and for anything in `MacAudio` or `MacEars`, build and try it on a real Mac.
 
@@ -152,7 +152,8 @@ Before you say that a change works: run the tests, and for anything in `MacAudio
 
 - All 65 tests of the recording logic pass on Linux.
 - The app builds and opens on a real Mac (macOS 15.8.2, Apple silicon, Swift 6.2.3).
-- **Not confirmed yet:** that it records real sound, and that it works with FL Studio. The automatic sound tests have not run yet, because GitHub had no free Macs.
+- **Not confirmed yet:** that it records real sound, and that it works with FL Studio. The automatic sound tests have never run, because GitHub has too few Macs for everyone at the moment ([discussion](https://github.com/orgs/community/discussions/211885)).
+- Until that is over, a run that gets no Mac within 15 minutes counts as failed, and GitHub may email the owner about it. Put `[skip ci]` into the commit message when a change doesn't need a build.
 
 ## Further reading
 
