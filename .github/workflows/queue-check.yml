@@ -1,0 +1,10 @@
+name: Queue check
+on: {push: {branches: [queue-check]}}
+permissions: {}
+jobs:
+  try:
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest, macos-15, macos-26, macos-15-intel]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 2
+    steps:
+      - run: uname -a
