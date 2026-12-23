@@ -31,7 +31,7 @@ struct MacEarsApp: App {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     private var model: AppModel?
 
     func opened(_ model: AppModel) {
