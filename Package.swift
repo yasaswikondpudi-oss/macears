@@ -15,10 +15,14 @@ var targets: [Target] = [
 
 #if os(macOS)
 targets += [
-    .executableTarget(name: "SampleCatcher", dependencies: ["CatcherCore", "CaptureFIFO"]),
-    // Stands in for FL Studio in the end-to-end test on GitHub's Macs. Not part of the app.
-    .executableTarget(name: "TestDAW", path: "Tools/TestDAW"),
-    .executableTarget(name: "TapProbe", dependencies: ["CaptureFIFO"], path: "Tools/TapProbe"),
+    // Everything that talks to macOS about sound and MIDI.
+    .target(name: "MacAudio", dependencies: ["CatcherCore", "CaptureFIFO"]),
+    // The window.
+    .executableTarget(name: "SampleCatcher", dependencies: ["CatcherCore", "MacAudio"]),
+    // For the tests on GitHub's Macs: a stand-in for FL Studio, and a measuring tool. Not part of the app.
+    .target(name: "TestSound", path: "Tools/TestSound"),
+    .executableTarget(name: "TestDAW", dependencies: ["TestSound"], path: "Tools/TestDAW"),
+    .executableTarget(name: "TapProbe", dependencies: ["MacAudio", "CaptureFIFO", "TestSound"], path: "Tools/TapProbe"),
 ]
 #endif
 

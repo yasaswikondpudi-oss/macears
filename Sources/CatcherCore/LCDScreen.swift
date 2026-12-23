@@ -65,6 +65,40 @@ public struct LCDBitmap: Equatable, Sendable {
     ]
 }
 
+/// The colours of a liquid crystal display, as 0xRRGGBB.
+public struct LCDColors: Equatable, Sendable {
+    /// A dark pixel, a clear one, and the hairline gaps around them.
+    public var ink, clear, gap: UInt32
+
+    public init(ink: UInt32, clear: UInt32, gap: UInt32) {
+        self.ink = ink
+        self.clear = clear
+        self.gap = gap
+    }
+}
+
+extension LCDBitmap {
+    /// Enlarges every pixel to `scale` by `scale`, one of which is the gap to
+    /// the next. The bytes of each element are red, green, blue and an unused one.
+    public func enlarged(by scale: Int, colors: LCDColors) -> [UInt32] {
+        func bytes(_ color: UInt32) -> UInt32 { (color << 8 | 0xFF).bigEndian }
+        let shades = [bytes(colors.clear), bytes(colors.ink)], gap = bytes(colors.gap)
+        var result: [UInt32] = []
+        result.reserveCapacity(width * scale * height * scale)
+        var line = Array(repeating: gap, count: width * scale)
+        let gapLine = line
+        for y in 0..<height {
+            for x in 0..<width {
+                let shade = shades[Int(cells[y * width + x])]
+                for i in 0..<(scale - 1) { line[x * scale + i] = shade }
+            }
+            for _ in 0..<(scale - 1) { result.append(contentsOf: line) }
+            result.append(contentsOf: gapLine)
+        }
+        return result
+    }
+}
+
 /// Lays out the recorder's display: a line of text, and the last seconds of
 /// sound below it, moving left. Whatever ends up in a file is shown inverted:
 /// lead-in, sound and closing silence.
@@ -90,7 +124,7 @@ public enum LCDScreen {
         screen.write(contents.message, x: margin, y: margin)
         screen.write(contents.reading, x: width - margin - LCDBitmap.width(of: contents.reading), y: margin)
         let scopeTop = margin + LCDBitmap.textHeight + 4
-        if height > scopeTop + 12 {
+        if height > scopeTop + 16 {
             drawScope(contents.scope, on: &screen, rows: scopeTop..<height, silence: contents.silence)
         }
         return screen
@@ -104,8 +138,9 @@ public enum LCDScreen {
         let first = Int((scope.end / perColumn).rounded(.down)) - columns + 1
         func column(_ seconds: Double) -> Int { Int((seconds / perColumn).rounded(.down)) - first }
 
-        let markerRows = 4
-        let wave = (rows.lowerBound + markerRows + 1)..<(rows.upperBound - 3)
+        let markerRows = 4, barRows = 6
+        let block = (rows.lowerBound + markerRows)..<(rows.upperBound - barRows)
+        let wave = (block.lowerBound + 1)..<(block.upperBound - 1)
         let middle = (wave.lowerBound + wave.upperBound) / 2
         let reach = Double(wave.count / 2)
         for x in 0..<columns {
@@ -131,14 +166,12 @@ public enum LCDScreen {
             // A dotted line where the sound begins.
             let sound = column(region.soundStart)
             if sound > from { for y in stride(from: wave.lowerBound, to: wave.upperBound, by: 2) { screen[sound, y] = true } }
-            screen.invert(x: from..<to, y: (rows.lowerBound + markerRows)..<rows.upperBound)
+            screen.invert(x: from..<to, y: block)
         }
 
         // The closing silence fills this bar. When it is full, the sample is saved.
         if silence > 0 {
-            let length = Int((min(1, silence) * Double(columns)).rounded())
-            screen.fill(x: 0..<columns, y: (rows.upperBound - 3)..<rows.upperBound)
-            screen.invert(x: 0..<length, y: (rows.upperBound - 2)..<rows.upperBound)
+            screen.fill(x: 0..<Int((min(1, silence) * Double(columns)).rounded()), y: (rows.upperBound - 4)..<(rows.upperBound - 1))
         }
     }
 }

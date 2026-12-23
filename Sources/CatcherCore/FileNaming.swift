@@ -54,7 +54,10 @@ public enum FileNaming {
     /// Gives a finished sample any name the user typed. Never overwrites another
     /// file, and returns the unchanged URL if nothing usable was typed.
     public static func rename(_ url: URL, to name: String) throws -> URL {
-        let name = cleaned(name)
+        var name = cleaned(name)
+        // Typed along with the name.
+        let ending = "." + url.pathExtension
+        if name.count > ending.count, name.lowercased().hasSuffix(ending.lowercased()) { name = cleaned(String(name.dropLast(ending.count))) }
         let current = url.deletingPathExtension().lastPathComponent
         guard !name.isEmpty, name != current else { return url }
         let folder = url.deletingLastPathComponent()

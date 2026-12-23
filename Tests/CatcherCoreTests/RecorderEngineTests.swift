@@ -129,6 +129,7 @@ final class RecorderEngineTests: XCTestCase {
         XCTAssertEqual(second.lastPathComponent, "My fat kick- v2 2.wav", "another sample is never overwritten")
         XCTAssertEqual(try FileNaming.rename(second, to: "MY FAT KICK- V2 2").lastPathComponent, "MY FAT KICK- V2 2.wav")
         XCTAssertEqual(try FileNaming.rename(first, to: "  "), first)
+        XCTAssertEqual(try FileNaming.rename(first, to: "My fat kick- v2.WAV"), first, "a typed ending isn't doubled")
         XCTAssertThrowsError(try FileNaming.rename(folder.appendingPathComponent("gone.wav"), to: "x"))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).count, 2)
     }

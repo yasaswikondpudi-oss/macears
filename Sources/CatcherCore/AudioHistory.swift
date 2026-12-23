@@ -16,6 +16,7 @@ public final class AudioHistory {
     private let right: UnsafeMutablePointer<Float>
     private var anchors: [(frame: Int64, time: Double)] = []
     private var nextSampleTime: Double?
+    private var isTakingOver = false
 
     public init(sampleRate: Double, seconds: Double) {
         self.sampleRate = sampleRate
@@ -40,7 +41,20 @@ public final class AudioHistory {
     ///   - sampleTime: its position on the device's own sample clock, if known.
     public func append(left newLeft: UnsafePointer<Float>, right newRight: UnsafePointer<Float>,
                        count: Int, time: Double, sampleTime: Double?) {
+        var (newLeft, newRight, count, time) = (newLeft, newRight, count, time)
+        var sampleTime = sampleTime
+        if isTakingOver, let end = self.time(ofFrame: endFrame) {
+            // The new device was started before the old one stopped, so nothing
+            // is lost. What both of them heard is only used once.
+            let known = min(count, max(0, Int(((end - time) * sampleRate).rounded())))
+            newLeft += known
+            newRight += known
+            count -= known
+            time += Double(known) / sampleRate
+            sampleTime = sampleTime.map { $0 + Double(known) }
+        }
         guard count > 0 else { return }
+        isTakingOver = false
         appendSilence(missingFrames(before: time, sampleTime: sampleTime))
 
         anchors.append((endFrame, time))
@@ -62,7 +76,10 @@ public final class AudioHistory {
     }
 
     /// The next block comes from another device, whose sample clock has nothing to do with the last one's.
-    public func deviceChanged() { nextSampleTime = nil }
+    public func deviceChanged() {
+        nextSampleTime = nil
+        isTakingOver = true
+    }
 
     private func missingFrames(before time: Double, sampleTime: Double?) -> Int {
         guard let expected = self.time(ofFrame: endFrame) else { return 0 }

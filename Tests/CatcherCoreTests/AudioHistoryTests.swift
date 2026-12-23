@@ -68,6 +68,20 @@ final class AudioHistoryTests: XCTestCase {
         XCTAssertEqual(history.dropouts, 0)
     }
 
+    func testOverlappingDevicesHandOverWithoutLosingOrRepeatingAFrame() {
+        let history = AudioHistory(sampleRate: 1000, seconds: 10)
+        let sound = (0..<400).map { Float($0 + 1) }                  // frame n happens at 5 s + n ms
+        for start in stride(from: 0, to: 200, by: 50) {
+            append(history, Array(sound[start..<start + 50]), time: 5 + Double(start) / 1000, sampleTime: Double(start))
+        }
+        history.deviceChanged()
+        for start in stride(from: 120, to: 400, by: 40) {            // the new device was already running since 120 ms
+            append(history, Array(sound[start..<start + 40]), time: 5 + Double(start) / 1000 + 0.0002, sampleTime: Double(start) - 77)
+        }
+        XCTAssertEqual(contents(history, 0..<1000), sound)
+        XCTAssertEqual(history.dropouts, 0)
+    }
+
     func testAppThatStopsItsAudioLeavesSilenceBehind() {
         let history = AudioHistory(sampleRate: 1000, seconds: 10)
         history.fillStall(now: 99)                                   // nothing recorded yet
